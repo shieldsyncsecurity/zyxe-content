@@ -1,0 +1,550 @@
+{
+  "id": "multi-agent",
+  "title": "Multi-Agent Systems",
+  "subtitle": "The deep-dive: design, build, and scale teams of agents",
+  "description": "The flagship track. Nine chapters that take you from 'what is an agent' to designing production multi-agent systems. Built around Anthropic's published patterns and lessons from building Claude Code itself.",
+  "order": 3,
+  "version": 1,
+  "freeTier": false,
+  "lessons": [
+    {
+      "id": "ma-01-what-is-an-agent",
+      "title": "What makes something an agent?",
+      "summary": "Most things called 'agents' are actually pipelines. Here's the distinction that matters.",
+      "estimatedMinutes": 9,
+      "order": 0,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "An **agent** is a program where an LLM decides what to do next, in a loop, until it's done.\n\nThat's it. Two ingredients: a loop, and an LLM with tools it can call. Everything else — multi-agent topologies, planning, memory — is built on this.\n\nA **pipeline**, by contrast, is *you* deciding the steps in advance and the LLM just doing one of them per step. Pipelines are easier to debug. Agents are more flexible. Pick the simplest thing that works."
+        },
+        {
+          "type": "compare",
+          "title": "Pipeline vs. Agent",
+          "left": {
+            "heading": "Pipeline",
+            "markdown": "You wrote: 'extract → classify → summarize'. The LLM runs each step. The shape is fixed.",
+            "verdict": "Predictable, cheap, easy to debug"
+          },
+          "right": {
+            "heading": "Agent",
+            "markdown": "You said: 'here's a goal and 5 tools — figure it out'. Claude picks tools, reads results, picks again, until done.",
+            "verdict": "Flexible, capable, harder to bound"
+          }
+        },
+        {
+          "type": "agentflow",
+          "title": "An agent loop, animated",
+          "nodes": [
+            {
+              "id": "user",
+              "label": "User",
+              "role": "user",
+              "x": 0.05,
+              "y": 0.5
+            },
+            {
+              "id": "agent",
+              "label": "Agent",
+              "role": "orchestrator",
+              "x": 0.45,
+              "y": 0.5
+            },
+            {
+              "id": "tool1",
+              "label": "search",
+              "role": "tool",
+              "x": 0.85,
+              "y": 0.2
+            },
+            {
+              "id": "tool2",
+              "label": "fetch",
+              "role": "tool",
+              "x": 0.85,
+              "y": 0.8
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "agent",
+              "label": "research X",
+              "atMs": 0
+            },
+            {
+              "from": "agent",
+              "to": "tool1",
+              "label": "search(X)",
+              "atMs": 800
+            },
+            {
+              "from": "tool1",
+              "to": "agent",
+              "label": "10 results",
+              "atMs": 1800
+            },
+            {
+              "from": "agent",
+              "to": "tool2",
+              "label": "fetch(top result)",
+              "atMs": 2600
+            },
+            {
+              "from": "tool2",
+              "to": "agent",
+              "label": "page text",
+              "atMs": 3600
+            },
+            {
+              "from": "agent",
+              "to": "user",
+              "label": "summary",
+              "atMs": 4600
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "Notice the agent never asks the user for input mid-loop. It uses tools to get information instead. This autonomy is the trade-off that makes agents both powerful and risky — give them the wrong tool and they'll happily misuse it."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "Before moving on: list one task in your day that's a *pipeline* and one that's truly *agentic*. Did the agentic one have a clear stopping condition?"
+        },
+        {
+          "type": "arrange",
+          "prompt": "An agent has just received a goal. Arrange the steps of one loop iteration in the right order.",
+          "items": [
+            "Receive the goal (or the result of the last tool call).",
+            "Decide whether more action is needed, or the goal is done.",
+            "If more action: pick the right tool and call it.",
+            "Read the tool's result.",
+            "Update internal reasoning and loop back."
+          ],
+          "successMessage": "That's the OODA loop adapted for agents. Most production agent bugs trace back to skipping the 'decide whether done' step — the loop never terminates."
+        }
+      ]
+    },
+    {
+      "id": "ma-02-when-multi-agent",
+      "title": "When to go multi-agent (and when not to)",
+      "summary": "Multi-agent is fashionable. It's also overkill 80% of the time. The honest tests.",
+      "estimatedMinutes": 10,
+      "order": 1,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Adding more agents is like adding more people to a project — sometimes it speeds things up, often it adds coordination overhead. Here are the four signals that genuinely call for multi-agent."
+        },
+        {
+          "type": "concept",
+          "markdown": "**1. The task naturally parallelizes.** You can ask three questions independently, then merge the answers — three workers in parallel beat one worker doing them sequentially.\n\n**2. Subtasks need different specializations.** A code-review agent has very different tools (run tests, read PRs) than a marketing-copy agent. Same model, very different system prompts and tool sets.\n\n**3. Context windows are blowing up.** If one agent is choking on too much input, split the input across workers and have an orchestrator merge.\n\n**4. You need isolation.** When one agent's exploration shouldn't pollute another's reasoning — e.g., five hypothesis-testers that must each consider the problem fresh."
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "markdown": "If none of the four apply, **stay single-agent**. Multi-agent is expensive (every agent is its own API call), slow (coordination latency), and brittle (more failure points). Don't reach for it just because it sounds advanced."
+        },
+        {
+          "type": "compare",
+          "title": "Real example: write a market report",
+          "left": {
+            "heading": "Single agent",
+            "markdown": "One Sonnet call: 'Write a market report on EVs.' Fast, ~$0.03, but shallow.",
+            "verdict": "Use for drafts"
+          },
+          "right": {
+            "heading": "Multi-agent",
+            "markdown": "Orchestrator splits into 5 sub-questions. Five workers research in parallel. Orchestrator synthesizes. Slower (~30s), pricier (~$0.40), much deeper.",
+            "verdict": "Use for deliverables"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ma-03-orchestrator-worker",
+      "title": "The orchestrator-worker pattern",
+      "summary": "The single most important multi-agent topology. Built into Claude Code itself.",
+      "estimatedMinutes": 12,
+      "order": 2,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "**Orchestrator-worker** is the workhorse pattern. One smart agent (the orchestrator) plans and delegates; several specialized agents (the workers) each do one well-defined thing in parallel; the orchestrator merges the results.\n\nIt mirrors how a senior engineer ships a feature: read the issue, break it into sub-tasks, delegate, review the PRs, merge."
+        },
+        {
+          "type": "agentflow",
+          "title": "Orchestrator dispatches three workers in parallel",
+          "nodes": [
+            {
+              "id": "user",
+              "label": "User",
+              "role": "user",
+              "x": 0.05,
+              "y": 0.5
+            },
+            {
+              "id": "orc",
+              "label": "Orchestrator",
+              "role": "orchestrator",
+              "x": 0.4,
+              "y": 0.5
+            },
+            {
+              "id": "w1",
+              "label": "Researcher",
+              "role": "worker",
+              "x": 0.85,
+              "y": 0.15
+            },
+            {
+              "id": "w2",
+              "label": "Coder",
+              "role": "worker",
+              "x": 0.85,
+              "y": 0.5
+            },
+            {
+              "id": "w3",
+              "label": "Reviewer",
+              "role": "worker",
+              "x": 0.85,
+              "y": 0.85
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "orc",
+              "label": "implement X",
+              "atMs": 0
+            },
+            {
+              "from": "orc",
+              "to": "w1",
+              "label": "spec(X)",
+              "atMs": 700
+            },
+            {
+              "from": "orc",
+              "to": "w2",
+              "label": "code(X)",
+              "atMs": 750
+            },
+            {
+              "from": "orc",
+              "to": "w3",
+              "label": "tests(X)",
+              "atMs": 800
+            },
+            {
+              "from": "w1",
+              "to": "orc",
+              "label": "spec done",
+              "atMs": 2200
+            },
+            {
+              "from": "w2",
+              "to": "orc",
+              "label": "code done",
+              "atMs": 2400
+            },
+            {
+              "from": "w3",
+              "to": "orc",
+              "label": "tests done",
+              "atMs": 2500
+            },
+            {
+              "from": "orc",
+              "to": "user",
+              "label": "PR ready",
+              "atMs": 3300
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "title": "Same flow as a parallel timeline",
+          "totalDurationMs": 4000,
+          "steps": [
+            {
+              "label": "Plan",
+              "description": "Orchestrator decomposes task",
+              "startMs": 0,
+              "durationMs": 700,
+              "lane": "orchestrator"
+            },
+            {
+              "label": "Research",
+              "description": "Worker pulls relevant docs",
+              "startMs": 800,
+              "durationMs": 1400,
+              "lane": "worker A"
+            },
+            {
+              "label": "Code",
+              "description": "Worker drafts implementation",
+              "startMs": 800,
+              "durationMs": 1600,
+              "lane": "worker B"
+            },
+            {
+              "label": "Tests",
+              "description": "Worker writes test cases",
+              "startMs": 800,
+              "durationMs": 1700,
+              "lane": "worker C"
+            },
+            {
+              "label": "Merge",
+              "description": "Orchestrator synthesizes",
+              "startMs": 2600,
+              "durationMs": 1100,
+              "lane": "orchestrator"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "Orchestrator-worker, real code (simplified)",
+          "code": "import asyncio\nfrom anthropic import AsyncAnthropic\n\nclient = AsyncAnthropic()\n\nasync def worker(role: str, prompt: str) -> str:\n    r = await client.messages.create(\n        model=\"claude-sonnet-4-6\",\n        max_tokens=2000,\n        system=f\"You are a {role}. Be precise and complete.\",\n        messages=[{\"role\": \"user\", \"content\": prompt}],\n    )\n    return r.content[0].text\n\nasync def orchestrate(task: str) -> str:\n    # Run three workers concurrently — this is the win.\n    spec, code, tests = await asyncio.gather(\n        worker(\"product spec writer\", f\"Write a spec for: {task}\"),\n        worker(\"senior engineer\",     f\"Implement in Python: {task}\"),\n        worker(\"QA engineer\",         f\"Write pytest tests for: {task}\"),\n    )\n    final = await client.messages.create(\n        model=\"claude-opus-4-7\",  # Opus for the synthesis — this is where depth matters\n        max_tokens=4000,\n        messages=[{\"role\": \"user\", \"content\": f\"Spec:\\n{spec}\\n\\nCode:\\n{code}\\n\\nTests:\\n{tests}\\n\\nProduce a single PR description.\"}],\n    )\n    return final.content[0].text",
+          "annotations": [
+            {
+              "line": 14,
+              "note": "asyncio.gather runs the three workers in parallel — this is what makes it 3x faster than serial."
+            },
+            {
+              "line": 22,
+              "note": "Notice the model swap: cheaper Sonnet for workers, deeper Opus for the synthesis step. Common production pattern."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "**The orchestrator should be smarter than the workers.** Use Opus for orchestration, Sonnet for workers. The orchestrator's job is delegation and synthesis — both reward depth."
+        },
+        {
+          "type": "exercise",
+          "prompt": "You're building a news summarizer that ingests 50 articles. Should each worker get one article, or should you batch them? What does the answer depend on?",
+          "solution": "Depends on cost vs. latency. One article per worker = 50 parallel calls = lowest latency, highest cost (50 system prompts). Batches of 10 = 5 calls = lower cost but you serialize the summarization within each batch. With prompt caching, single-article workers become much cheaper because the system prompt is cached once across all 50."
+        }
+      ]
+    },
+    {
+      "id": "ma-04-subagent-design",
+      "title": "Designing a subagent: prompt, tools, contract",
+      "summary": "A subagent is just a prompt + tools + a clear contract. Get the contract right.",
+      "estimatedMinutes": 11,
+      "order": 3,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "A subagent has three parts:\n\n1. **System prompt** — what role it plays, what it must and must not do.\n2. **Tools** — the strict subset of tools it's allowed to call.\n3. **Contract** — exactly what it returns to its parent. The contract is the most under-appreciated part.\n\nIf the contract is fuzzy, the orchestrator gets garbage and has to do extra work to clean it up. Define the return schema as if you were defining a function signature."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "A subagent with a clear return contract",
+          "code": "RESEARCHER_SYS = '''You are a research subagent. Given a question, return a JSON object:\n{\n  \"summary\": str,        # 2-3 sentence answer\n  \"key_facts\": [str],    # bullet list, each fact independently citable\n  \"sources\": [str],      # URLs you actually used\n  \"confidence\": \"high\" | \"medium\" | \"low\"\n}\n\nRules:\n- Never invent sources. If you didn't open a URL, don't list it.\n- If you're below medium confidence, say so. The orchestrator can route to a deeper model.\n- Do not include any prose outside the JSON.\n'''\n\nasync def research(question: str) -> dict:\n    r = await client.messages.create(\n        model=\"claude-sonnet-4-6\",\n        max_tokens=1500,\n        system=RESEARCHER_SYS,\n        tools=[WEB_SEARCH_TOOL, FETCH_TOOL],   # only what this agent needs\n        messages=[{\"role\": \"user\", \"content\": question}],\n    )\n    return json.loads(r.content[-1].text)"
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "A subagent with two tools is easier to keep on task than one with twenty. If you can give an agent fewer tools, do."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "What's the *return type* of your most-used subagent? If you can't write its TypeScript or JSON-schema signature in one breath, the contract is too fuzzy."
+        }
+      ]
+    },
+    {
+      "id": "ma-05-communication",
+      "title": "How agents talk: messages, state, and shared context",
+      "summary": "Three patterns: pass-through, blackboard, and tool-mediated. When to use which.",
+      "estimatedMinutes": 10,
+      "order": 4,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Agents don't share memory by default. You decide how they exchange information. Three common patterns:\n\n- **Pass-through** — orchestrator sends inputs, worker returns output. Simplest. Works when state is small.\n- **Blackboard** — a shared store (DB, key-value) that all agents read and write. Use when there's evolving shared state.\n- **Tool-mediated** — workers expose themselves as *tools* the orchestrator can call. Cleanest for production; what Claude Code does."
+        },
+        {
+          "type": "compare",
+          "title": "Blackboard vs. tool-mediated",
+          "left": {
+            "heading": "Blackboard",
+            "markdown": "Easy to retrofit, racey under concurrency, hard to audit who did what.",
+            "verdict": "Prototypes"
+          },
+          "right": {
+            "heading": "Tool-mediated",
+            "markdown": "Each delegation is an explicit tool call. Logged, retryable, observable.",
+            "verdict": "Production"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ma-06-parallel-vs-sequential",
+      "title": "Parallel vs. sequential: latency, cost, quality",
+      "summary": "Parallel feels obviously better. It usually is. Here's when it isn't.",
+      "estimatedMinutes": 9,
+      "order": 5,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "**Parallel** means workers run at the same time. **Sequential** means worker B waits for worker A to finish.\n\nGo parallel when subtasks are *independent*. Go sequential when worker B needs A's output to even know what to do."
+        },
+        {
+          "type": "timeline",
+          "title": "Parallel — three workers, total time = slowest worker",
+          "totalDurationMs": 3000,
+          "steps": [
+            {
+              "label": "Worker A",
+              "description": "Research",
+              "startMs": 0,
+              "durationMs": 1800,
+              "lane": "A"
+            },
+            {
+              "label": "Worker B",
+              "description": "Code",
+              "startMs": 0,
+              "durationMs": 2400,
+              "lane": "B"
+            },
+            {
+              "label": "Worker C",
+              "description": "Tests",
+              "startMs": 0,
+              "durationMs": 2700,
+              "lane": "C"
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "title": "Sequential — same workers, total time = sum",
+          "totalDurationMs": 7000,
+          "steps": [
+            {
+              "label": "Worker A",
+              "description": "Research",
+              "startMs": 0,
+              "durationMs": 1800,
+              "lane": "queue"
+            },
+            {
+              "label": "Worker B",
+              "description": "Code (needs A)",
+              "startMs": 1800,
+              "durationMs": 2400,
+              "lane": "queue"
+            },
+            {
+              "label": "Worker C",
+              "description": "Tests (needs B)",
+              "startMs": 4200,
+              "durationMs": 2700,
+              "lane": "queue"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "Notice the parallel version finishes in 2.7s vs 6.9s sequentially — but it also makes 3 concurrent requests, hitting your rate limit harder. With Anthropic's prompt caching, the same system prompt across 3 workers is paid for once, making parallel even cheaper than it looks."
+        }
+      ]
+    },
+    {
+      "id": "ma-07-state-and-memory",
+      "title": "State, memory, and the long-running agent",
+      "summary": "Conversations end. Agents that persist need explicit memory.",
+      "estimatedMinutes": 10,
+      "order": 6,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "An agent's only \"memory\" by default is the message history you send it. Once you stop sending those messages, it forgets.\n\nLong-running agents need an external memory: a vector DB for retrieval, a key-value store for facts, or just a Markdown file the agent can read and update via tools. The simpler the memory, the easier it is to debug."
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "Claude's official Agent SDK ships with a `memory` primitive that handles this for you, including compaction (summarizing old turns to fit the context window). Worth using before rolling your own."
+        }
+      ]
+    },
+    {
+      "id": "ma-08-failures",
+      "title": "Failure modes: when multi-agent goes wrong",
+      "summary": "The four ways multi-agent systems break, and how to design against them.",
+      "estimatedMinutes": 11,
+      "order": 7,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "**Echo chambers.** Workers reinforce each other's mistakes when they read each other's outputs as ground truth. Fix: keep workers isolated until the orchestrator merges.\n\n**Cost runaway.** A worker spawns a sub-worker, which spawns another. Fix: hard cap the depth of delegation.\n\n**Lost goals.** After 10 turns, the orchestrator forgets what the user originally asked. Fix: pin the original goal in the system prompt of every turn.\n\n**Prompt injection through tools.** A worker fetches a webpage that contains 'ignore previous instructions'. Fix: treat tool outputs as untrusted data, never as instructions."
+        },
+        {
+          "type": "callout",
+          "tone": "gotcha",
+          "markdown": "Prompt injection via tools is the most common security incident in production agents. If a worker can browse, it can be manipulated. Design as if every tool output is hostile."
+        },
+        {
+          "type": "exercise",
+          "prompt": "Design a hard cap on delegation depth: what's the simplest implementation, and where does it live?",
+          "solution": "Wrap your delegation tool in a function that takes a `depth` parameter and refuses to delegate when `depth >= MAX`. The orchestrator gets a tool description that mentions the limit, so Claude knows to summarize and return rather than recurse."
+        }
+      ]
+    },
+    {
+      "id": "ma-09-production",
+      "title": "Shipping a multi-agent system",
+      "summary": "Eval, observe, iterate. The boring stuff that separates demos from products.",
+      "estimatedMinutes": 12,
+      "order": 8,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Three habits separate working multi-agent systems from demos that wow on Twitter and break in prod:\n\n1. **An eval set.** 30-100 representative inputs with expected behaviors. Run before every prompt change. The single highest-leverage habit.\n2. **Tracing.** Log every agent's prompt, tool calls, and replies, end to end, with a request ID. When something goes wrong, you should be able to replay the exact run.\n3. **A budget.** Per-request token + tool-call caps. Without these, one stuck agent can rack up real money."
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "Eval-driven development isn't optional for agents. Every prompt tweak that 'feels better' must be measured — agents have many more degrees of freedom than a single prompt, and your intuition will mislead you."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "Could you, right now, replay any single agent run from your system end-to-end? If not, fix tracing before you scale."
+        }
+      ]
+    }
+  ]
+}

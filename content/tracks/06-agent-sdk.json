@@ -1,0 +1,114 @@
+{
+  "id": "agent-sdk",
+  "title": "Claude Agent SDK",
+  "subtitle": "Build your own agents on Anthropic's infrastructure",
+  "description": "Six chapters on the Agent SDK — memory, compaction, tool primitives, and the harness that powers Claude Code itself.",
+  "order": 5,
+  "version": 1,
+  "freeTier": false,
+  "lessons": [
+    {
+      "id": "as-01-what-is-the-sdk",
+      "title": "What the Agent SDK gives you",
+      "summary": "The same primitives Claude Code uses, available to your app.",
+      "estimatedMinutes": 7,
+      "order": 0,
+      "version": 3,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "The **Claude Agent SDK** is a layer above the raw Messages API. It handles: the tool-use loop, memory, context compaction, sub-agent delegation, streaming, and structured logging. If you're building a multi-turn agent from scratch, start here — don't reinvent."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-19",
+          "summary": "Updated Agent SDK to parity with Claude Code v2.1.145, including enhancements to agent management and scripting capabilities.",
+          "sourceUrl": "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.145"
+        },
+        {
+          "date": "2026-05-21",
+          "summary": "Updated Agent SDK to parity with Claude Code v2.1.146.",
+          "sourceUrl": "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.146"
+        }
+      ]
+    },
+    {
+      "id": "as-02-quickstart",
+      "title": "Quickstart: an agent in 20 lines",
+      "summary": "Minimal viable Agent SDK app.",
+      "estimatedMinutes": 6,
+      "order": 1,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "code",
+          "language": "python",
+          "code": "from anthropic import Anthropic\nfrom anthropic.agent import Agent, tool\n\n@tool\ndef get_inventory(sku: str) -> int:\n    \"\"\"Return current inventory count for a SKU.\"\"\"\n    return DB.get_count(sku)\n\nagent = Agent(\n    client=Anthropic(),\n    model=\"claude-sonnet-4-6\",\n    system=\"You are an inventory assistant. Be concise.\",\n    tools=[get_inventory],\n)\n\nfor event in agent.run(\"How many of SKU-42 do we have?\"):\n    print(event)"
+        }
+      ]
+    },
+    {
+      "id": "as-03-memory",
+      "title": "Memory and context compaction",
+      "summary": "How the SDK keeps long sessions from blowing the context window.",
+      "estimatedMinutes": 8,
+      "order": 2,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "When a conversation gets close to the context window, the SDK summarizes the older turns into a compressed memory block and replaces the raw turns. The agent keeps going — it just remembers less detail about older steps. You can tune the compaction strategy and inspect every summary it produces."
+        }
+      ]
+    },
+    {
+      "id": "as-04-subagents",
+      "title": "Sub-agents and delegation",
+      "summary": "Spinning up specialized agents as a first-class SDK primitive.",
+      "estimatedMinutes": 8,
+      "order": 3,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Register sub-agents with their own system prompt and tool subset. The parent agent gets a `delegate()` tool it can invoke. The SDK handles the underlying API calls and result wiring — you just write the prompts."
+        }
+      ]
+    },
+    {
+      "id": "as-05-streaming",
+      "title": "Streaming and partial outputs",
+      "summary": "Render tokens as they arrive — critical for UX in chat apps.",
+      "estimatedMinutes": 6,
+      "order": 4,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "The SDK yields events as they happen: text deltas, tool calls, tool results, end-of-turn. Pipe these to your UI for the typewriter effect users now expect."
+        }
+      ]
+    },
+    {
+      "id": "as-06-evals",
+      "title": "Evals and observability built in",
+      "summary": "Run a fixture set, capture traces, regression-test prompt changes.",
+      "estimatedMinutes": 9,
+      "order": 5,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "The SDK ships with an eval harness: define cases as input → expected behavior, run them in parallel, compare metrics across prompt versions. If you only adopt one SDK feature, adopt this one."
+        }
+      ]
+    }
+  ]
+}

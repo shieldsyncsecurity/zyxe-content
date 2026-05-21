@@ -1,0 +1,345 @@
+{
+  "id": "fundamentals",
+  "title": "Claude Fundamentals",
+  "subtitle": "Start here if you've never used Claude",
+  "description": "Six short chapters that build the right mental model. By the end, you'll know what Claude actually is, what it can and can't do, and the smallest possible way to use it.",
+  "order": 0,
+  "version": 1,
+  "freeTier": true,
+  "lessons": [
+    {
+      "id": "f-01-what-is-claude",
+      "title": "What is Claude, really?",
+      "summary": "An honest, jargon-free explanation. No 'large language model' until the very end.",
+      "estimatedMinutes": 11,
+      "order": 0,
+      "version": 2,
+      "lastUpdated": "2026-05-16",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Imagine you have a brilliant friend who has read most of the public internet and can write, summarize, translate, code, and reason — but only when you ask, and only inside one conversation at a time.\n\nThat is **Claude**, in one sentence.\n\nClaude lives on a server at Anthropic. You send it text (or images), it sends text back. That's the whole interaction. Everything else — chatbots, coding assistants, multi-agent systems — is built on top of that simple loop."
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "Claude doesn't *know* things the way a database does. It *predicts* what should come next, having read a lot. This is why it's amazing at tone, structure, and synthesis — and why it can sometimes confidently make things up."
+        },
+        {
+          "type": "compare",
+          "title": "Search engine vs. Claude",
+          "left": {
+            "heading": "Google",
+            "markdown": "Looks up exact pages that already exist. Returns links. Won't write you a poem.",
+            "verdict": "Lookup"
+          },
+          "right": {
+            "heading": "Claude",
+            "markdown": "Generates new text every time, shaped by your prompt. Won't reliably tell you yesterday's news.",
+            "verdict": "Generation"
+          }
+        },
+        {
+          "type": "concept",
+          "markdown": "There are three Claude models you'll meet:\n\n- **Haiku** — small, fast, cheap. Great for simple classifications, drafts, or running at high volume.\n- **Sonnet** — balanced. The everyday workhorse for chat apps and most agents.\n- **Opus** — the deepest reasoner. Slower and pricier, but where you go when correctness matters.\n\nDon't memorize this — you'll learn to pick by feel after a few lessons."
+        },
+        {
+          "type": "reveal",
+          "front": "Why can't Claude tell you the score of last night's match?",
+          "back": "Because it has a **knowledge cutoff** — a date after which it knows nothing — and no live internet by default. To make it 'live', you give it a tool that can search the web. You'll learn to do that in the Tool Use track."
+        },
+        {
+          "type": "concept",
+          "markdown": "## The mental model that makes everything click\n\nImagine someone showed you the first 99% of a really long book and asked you to guess the next word. You don't *know* the next word — but you can guess astonishingly well, based on patterns in everything you've read before.\n\nThat is what Claude does, billions of times per second. It looks at your prompt plus everything it has generated so far, and asks: \"given all this, what's the most likely next [token](glossary:token)?\" It picks one, appends it, asks again. The output emerges one token at a time, left to right.\n\nThis single fact explains the personality quirks you'll notice:\n\n- **Why long answers ramble.** Each token's choice is local — the model isn't planning the whole answer in advance. It can wander.\n- **Why structure cues help.** When your prompt sets up a clear pattern (\"Step 1: …\"), the model's predictions naturally stay on rails.\n- **Why it can be confidently wrong.** It's trained to produce text that *sounds plausible*, not text that's *verified true*. Plausible and true overlap most of the time, but not always.\n\nInternalize this and 90% of \"why did Claude do that?\" mysteries dissolve."
+        },
+        {
+          "type": "concept",
+          "markdown": "## Why Claude, not ChatGPT or Gemini?\n\nA fair question. The honest, opinionated answer:\n\n| If you want… | Pick |\n|---|---|\n| Careful reasoning, strong writing voice, big-context summarization | **Claude** |\n| Image generation, voice mode, the latest internet facts | **ChatGPT** |\n| Tight Google Docs / Gmail / Drive integration, free unlimited usage | **Gemini** |\n| Fully offline, no API key, paranoid privacy | **Llama / Mistral** via Ollama |\n\nAnthropic explicitly trains Claude to be careful and thoughtful — which is why its answers tend to feel more nuanced but it sometimes declines things other models will do. Whether that reads as careful or annoying depends on what you're building.\n\nFor the topic this app cares about — **building agents and multi-agent systems** — Claude is the clear leader in 2026. Anthropic's [tool use](glossary:tool-use) API is the most mature, and they publish the deepest documentation on agent patterns. That's why this curriculum focuses here."
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "markdown": "Three things beginners almost always assume about Claude that are wrong:\n\n1. **\"It remembers our last conversation.\"** It doesn't. Each API call is stateless. If you want continuity, your code sends the previous turns back in every request.\n2. **\"It can look things up on the internet.\"** Not by default. You give it a [tool](glossary:tool-use) that *can* search, and it decides when to call that tool. You'll wire this up in the Tool Use track.\n3. **\"If it sounds confident, it's probably right.\"** Confidence and accuracy are uncorrelated in LLMs. They're trained to sound fluent, not to know when they don't know. Cross-check anything important."
+        },
+        {
+          "type": "exercise",
+          "prompt": "Before reading the answer: list three tasks where Claude would be a poor choice. Hint: think about what it *can't* do directly.",
+          "solution": "1. **Real-time data** — current weather, today's stock prices, what's in your inbox right now. Claude has a knowledge cutoff and no live internet by default.\n2. **Arithmetic at scale** — Claude can reason about math but isn't reliable for computing thousands of numbers. Use a calculator (or a tool) and let Claude orchestrate.\n3. **Physical action** — booking a flight, sending an email. Without tools, Claude can only output text. With tools, it can ask *you* (or another program) to take the action.\n\nThe pattern: anything that needs fresh facts, exact computation, or world interaction → give Claude a tool, don't expect it to do it directly. Spotting these failure modes early saves you weeks."
+        },
+        {
+          "type": "arrange",
+          "prompt": "Order the three Claude models from cheapest/fastest to most expensive/deepest.",
+          "items": [
+            "Haiku — small, fast, cheap. High-volume classifications, drafts.",
+            "Sonnet — balanced. Everyday workhorse for chat apps and most agents.",
+            "Opus — deepest reasoner. Slower and pricier, but where correctness matters."
+          ],
+          "successMessage": "Right — pick by the task's reasoning depth, not by reflex. Most production agents run on Sonnet."
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "Claude is a text-in, text-out model that *generates* responses one token at a time. It runs in Anthropic's cloud. The three models — Haiku, Sonnet, Opus — trade speed for depth. It doesn't know the latest news, doesn't remember between calls, and can be wrong with confidence — but it's the leading choice for building agents."
+        },
+        {
+          "type": "quiz",
+          "questions": [
+            {
+              "q": "Which Claude model would you use to classify millions of customer emails by topic?",
+              "options": [
+                "Haiku",
+                "Sonnet",
+                "Opus"
+              ],
+              "correctIndex": 0,
+              "explanation": "Haiku is the fastest and cheapest. For high-volume, low-complexity tasks, it's the right fit. Save Opus for when each call needs deep reasoning."
+            },
+            {
+              "q": "You ask Claude \"What did we talk about last week?\" without sending any prior messages. What happens?",
+              "options": [
+                "It recalls your past chats automatically",
+                "It admits it has no memory of past calls — each request is stateless",
+                "It searches your account history"
+              ],
+              "correctIndex": 1,
+              "explanation": "Every API call is independent. If you want continuity, your code must include the prior messages in the request. Memory is something you build on top, not something Claude has built in."
+            },
+            {
+              "q": "Claude generates output one token at a time, predicting the next token from everything before it. Which of these behaviours does that mental model explain best?",
+              "options": [
+                "It speaks every language perfectly",
+                "Long answers sometimes ramble or drift off-topic",
+                "It refuses inappropriate requests"
+              ],
+              "correctIndex": 1,
+              "explanation": "Because each token is chosen locally without a master plan for the whole answer, long generations can wander. Cue structure in your prompt (\"Step 1, Step 2, …\") to keep it on rails."
+            }
+          ]
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-16",
+          "summary": "Deepened: added a mental model for token-by-token prediction, an honest comparison with ChatGPT/Gemini/Llama, three common misconceptions about Claude, an exercise on its weak points, and two more quiz questions.",
+          "sourceUrl": null
+        }
+      ]
+    },
+    {
+      "id": "f-02-prompts-and-responses",
+      "title": "Prompts, responses, and the conversation",
+      "summary": "What actually goes back and forth, and why structure matters.",
+      "estimatedMinutes": 8,
+      "order": 1,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Every interaction with Claude is a list of **messages**. The simplest list has just one message — yours. Claude appends its reply, and that becomes the conversation."
+        },
+        {
+          "type": "code",
+          "language": "json",
+          "caption": "What you actually send to the API",
+          "code": "{\n  \"model\": \"claude-sonnet-4-6\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"Explain photosynthesis to a 10-year-old.\"}\n  ]\n}",
+          "annotations": [
+            {
+              "line": 2,
+              "note": "Pick Haiku/Sonnet/Opus by how much reasoning the task needs."
+            },
+            {
+              "line": 3,
+              "note": "An upper bound on the reply length, in tokens (~0.75 words each)."
+            }
+          ]
+        },
+        {
+          "type": "concept",
+          "markdown": "A **system prompt** is an optional standing instruction that shapes how Claude behaves for the whole conversation: tone, persona, rules.\n\nA **user message** is what the human (or your app) is actually asking right now.\n\nClaude replies with an **assistant message**, and you can keep adding turns."
+        },
+        {
+          "type": "tryit",
+          "template": "System: You are {{persona}}.\nUser: Write a 2-line product update about {{topic}}.",
+          "variables": [
+            {
+              "name": "persona",
+              "choices": [
+                "a senior PM",
+                "a sarcastic intern"
+              ],
+              "default": "a senior PM"
+            },
+            {
+              "name": "topic",
+              "choices": [
+                "dark mode",
+                "the new dashboard"
+              ],
+              "default": "dark mode"
+            }
+          ],
+          "sampleOutputs": [
+            {
+              "variableValues": {
+                "persona": "a senior PM",
+                "topic": "dark mode"
+              },
+              "output": "We've shipped Dark Mode across the app. Toggle it from Settings → Appearance — eyes thank us later.",
+              "commentary": "Professional, benefit-led, polished. The persona instruction did most of the work — notice we never told Claude to 'be professional' explicitly."
+            },
+            {
+              "variableValues": {
+                "persona": "a sarcastic intern",
+                "topic": "dark mode"
+              },
+              "output": "Dark mode shipped. Your retinas may finally forgive us, your battery probably won't notice.",
+              "commentary": "Same task, very different voice. This is why the system prompt is such a powerful lever — small change, large stylistic shift."
+            },
+            {
+              "variableValues": {
+                "persona": "a senior PM",
+                "topic": "the new dashboard"
+              },
+              "output": "The new Dashboard is live: wider charts, faster filters, and one less click to your most-used reports.",
+              "commentary": "Notice how Claude invents plausible details ('wider charts', 'one less click') from the topic alone. This is great for drafts — and a good reminder to fact-check before publishing."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "When building apps, treat the system prompt as your *product specification* and the user message as the *user input*. Keep them separate even if you could merge them — it makes everything easier to debug."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "Can you explain — to yourself, in one sentence — the difference between a system prompt and a user message?"
+        }
+      ]
+    },
+    {
+      "id": "f-03-tokens-and-context",
+      "title": "Tokens, context, and why size matters",
+      "summary": "What you're billed for, and why that long PDF might not fit.",
+      "estimatedMinutes": 6,
+      "order": 2,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Claude doesn't read characters — it reads **tokens**. A token is roughly 4 characters of English, or about 0.75 of a word. *'Hello, world!'* is 4 tokens.\n\nYou are billed by tokens, in two buckets: tokens you send (input) and tokens you receive (output). Output is usually pricier per token than input."
+        },
+        {
+          "type": "concept",
+          "markdown": "The **context window** is the maximum number of tokens that fit in one request — your system prompt + conversation history + the user's new message + Claude's reply, all together.\n\nClaude Opus 4.7 ships with a **1 million token** context window. That's roughly 750,000 words — a long novel. Sonnet and Haiku have smaller windows."
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "markdown": "More context isn't always better. Cost grows with input tokens, and Claude's *attention* tends to anchor more strongly on the start and end of long inputs. If you can summarize first, do."
+        },
+        {
+          "type": "diagram",
+          "ascii": "  ┌─────────────────────── 1,000,000 tokens ──────────────────────┐\n  │ system prompt │  conversation history  │ new user msg │ reply │\n  └────────────────────────────────────────────────────────────────┘\n     ~200             ~5,000                  ~500           ~1000\n                                                                  \n  Anything beyond the window is silently dropped or rejected.",
+          "caption": "How a single API call uses the context window."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "If a 1M context were your monthly mobile data plan, and a tweet were 100KB, how many tweets could you send? (The answer doesn't matter — the analogy does.)"
+        }
+      ]
+    },
+    {
+      "id": "f-04-strengths-limits",
+      "title": "What Claude is great at — and where it struggles",
+      "summary": "Real strengths, real failure modes. Calibrate your expectations.",
+      "estimatedMinutes": 8,
+      "order": 3,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Claude shines at: writing and editing, summarization, translation, code (especially in popular languages), structured extraction (turn this email into a JSON), step-by-step reasoning when prompted to think out loud, and *judgment* when given a clear rubric.\n\nClaude struggles at: precise arithmetic, citing exact URLs from memory, anything that happened after its training cutoff, and producing perfectly deterministic output (the same prompt may yield slightly different replies)."
+        },
+        {
+          "type": "compare",
+          "title": "Trust it / Verify it",
+          "left": {
+            "heading": "Trust",
+            "markdown": "Tone, structure, summarization, code patterns it's clearly seen many times.",
+            "verdict": "Usually safe"
+          },
+          "right": {
+            "heading": "Verify",
+            "markdown": "Specific facts, exact numbers, citations, recent events, security-critical code.",
+            "verdict": "Always check"
+          }
+        },
+        {
+          "type": "callout",
+          "tone": "gotcha",
+          "markdown": "If Claude says \"according to a 2024 study by Smith et al.\" — assume the citation is invented unless you can find it. This pattern is called *hallucination* and is the #1 thing newcomers get burned by."
+        }
+      ]
+    },
+    {
+      "id": "f-05-your-first-call",
+      "title": "Your first API call (without an API key)",
+      "summary": "Read the request and response cold so you understand what's flying across the wire.",
+      "estimatedMinutes": 6,
+      "order": 4,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "You'll need an API key from console.anthropic.com to actually run this — but you should be able to *read* this code and predict what comes back."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "The smallest useful program with Claude.",
+          "code": "from anthropic import Anthropic\n\nclient = Anthropic()  # reads ANTHROPIC_API_KEY from env\n\nreply = client.messages.create(\n    model=\"claude-sonnet-4-6\",\n    max_tokens=300,\n    messages=[{\"role\": \"user\", \"content\": \"Give me 3 ideas for a Sunday lunch.\"}],\n)\n\nprint(reply.content[0].text)"
+        },
+        {
+          "type": "exercise",
+          "prompt": "Without running it: what does `reply.content` look like, and why is it a list?",
+          "solution": "It's a list of *content blocks*. Most replies have one text block, so `reply.content[0].text` is the answer string. But replies can also include tool-use blocks, image blocks, or thinking blocks — that's why it's a list, not a string."
+        }
+      ]
+    },
+    {
+      "id": "f-06-when-to-use-what",
+      "title": "Picking a model, every time",
+      "summary": "A simple decision flow you'll keep using forever.",
+      "estimatedMinutes": 5,
+      "order": 5,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Default to **Sonnet**. It's the right answer 80% of the time. Reach for **Haiku** when speed and volume dominate (>10 calls/sec, simple labels). Reach for **Opus** when wrong answers are expensive (legal, medical, code that lands in production unreviewed)."
+        },
+        {
+          "type": "diagram",
+          "ascii": "             High volume, simple task?\n                       │\n              ┌────yes──┴──no────┐\n              ▼                  ▼\n          [ Haiku ]    Wrong answers expensive?\n                              │\n                     ┌───yes───┴───no───┐\n                     ▼                  ▼\n                 [ Opus ]           [ Sonnet ]",
+          "caption": "Pick a model in five seconds."
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "You can change models per-call. Many production apps route to Haiku for routing/classification, then Sonnet or Opus for the heavy reasoning step. You'll see this pattern repeatedly in the Multi-Agent track."
+        }
+      ]
+    }
+  ]
+}

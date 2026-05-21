@@ -1,0 +1,111 @@
+{
+  "id": "production",
+  "title": "Production",
+  "subtitle": "Cost, latency, evals, safety",
+  "description": "Six chapters covering the un-glamorous engineering that turns a Claude prototype into a service real users depend on.",
+  "order": 6,
+  "version": 1,
+  "freeTier": false,
+  "lessons": [
+    {
+      "id": "pr-01-prompt-caching",
+      "title": "Prompt caching: 90% cheaper repeat calls",
+      "summary": "Cache the heavy parts of your prompt. Pay full price once, ~10% after.",
+      "estimatedMinutes": 8,
+      "order": 0,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "**Prompt caching** lets you mark sections of your prompt as cacheable. Anthropic remembers them for ~5 minutes; subsequent calls reusing those sections cost ~10% of the first call. Cache: long system prompts, few-shot examples, big documents you ask many questions about."
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "Caching is opt-in via a `cache_control` marker. Without it you pay full price every call. For multi-agent systems where workers share a system prompt, caching turns 'expensive' into 'cheap'."
+        }
+      ]
+    },
+    {
+      "id": "pr-02-batching",
+      "title": "Batch API: 50% off if you can wait",
+      "summary": "Submit thousands of requests, get results within 24h, pay half.",
+      "estimatedMinutes": 6,
+      "order": 1,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "If your workload doesn't need to be real-time — overnight summarization, monthly classification jobs — submit it via the **Batch API** and pay 50% less per token. Returns within 24 hours, usually much sooner."
+        }
+      ]
+    },
+    {
+      "id": "pr-03-evals",
+      "title": "Building an eval set",
+      "summary": "30 examples that decide whether your prompt change is real or noise.",
+      "estimatedMinutes": 9,
+      "order": 2,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Write 30-100 representative inputs with the *behavior* you expect (not always the exact output). Run before and after every prompt change. Score them — automated where possible, manually where not. This single habit predicts whether your agent project will succeed."
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "Use Claude itself as the grader (\"LLM-as-judge\") for fuzzy criteria like 'is the tone warm enough?'. For exact matches, use Python."
+        }
+      ]
+    },
+    {
+      "id": "pr-04-observability",
+      "title": "Tracing and observability",
+      "summary": "Replay any conversation. Log every tool call. Tag every cost.",
+      "estimatedMinutes": 7,
+      "order": 3,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Capture: request ID, full prompt, every tool call + result, token counts in/out, latency, cost. Store in a queryable system. When users report 'the bot got it wrong', you should be able to pull the exact session in seconds."
+        }
+      ]
+    },
+    {
+      "id": "pr-05-safety",
+      "title": "Safety: refusals, jailbreaks, prompt injection",
+      "summary": "Production-grade defense beats shouting 'do not'.",
+      "estimatedMinutes": 9,
+      "order": 4,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Three layers: (1) the model's own training (Claude refuses many things by default), (2) your system prompt (define what's in/out of scope), (3) input/output filters around the model (regex for PII, classifier for off-topic, allow-list for tool destinations).\n\nThe third layer is where most prod incidents are stopped. Don't rely on the prompt alone."
+        }
+      ]
+    },
+    {
+      "id": "pr-06-cost-monitoring",
+      "title": "Watching the bill",
+      "summary": "Token budgets per request, alerting on cost spikes, killing runaway agents.",
+      "estimatedMinutes": 6,
+      "order": 5,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Two budgets per agent: a **per-call** token cap (`max_tokens`) and a **per-session** total cap (your own counter). Cross either → return a graceful error. Alert when the daily total spikes 2x baseline. Without these, one stuck loop runs your wallet through a turbine."
+        }
+      ]
+    }
+  ]
+}

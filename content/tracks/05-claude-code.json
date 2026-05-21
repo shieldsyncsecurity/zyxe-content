@@ -1,0 +1,211 @@
+{
+  "id": "claude-code",
+  "title": "Claude Code",
+  "subtitle": "Anthropic's official terminal coding agent",
+  "description": "Six chapters on getting expert-level mileage out of the Claude Code CLI: hooks, slash commands, MCP servers, settings, and the patterns power-users rely on.",
+  "order": 4,
+  "version": 1,
+  "freeTier": false,
+  "lessons": [
+    {
+      "id": "cc-01-what-is-it",
+      "title": "What Claude Code is, and what it isn't",
+      "summary": "It's an agent that lives in your terminal and can edit your repo. That has implications.",
+      "estimatedMinutes": 7,
+      "order": 0,
+      "version": 3,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "**Claude Code** is the official Anthropic CLI: an interactive coding agent that has full read/write access to your files (with permission), can run commands, browse the web, and orchestrate sub-agents. It's how a lot of internal Anthropic engineering happens.\n\nIt is **not** a chat playground. It's a *production tool* that will run real commands. Treat it like an engineer who just joined: capable, but worth supervising for the first few hours."
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "Recent updates have significantly enhanced **background sessions** (started via `claude --bg` or `claude agents`). You can now `/resume` them, they preserve their model and effort level after waking from idle, and `claude agents` supports new flags (`--model`, `--effort`, etc.) for fine-grained control over their execution environment."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-19",
+          "summary": "Enhanced background session management, including /resume support, persistence of model/effort, and new configuration flags for `claude agents`.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.144"
+        },
+        {
+          "date": "2026-05-19",
+          "summary": "Enhanced background session management, including /resume support, persistence of model/effort, and new configuration flags for `claude agents`.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.144"
+        }
+      ]
+    },
+    {
+      "id": "cc-02-claude-md",
+      "title": "CLAUDE.md — your repo's user manual for the agent",
+      "summary": "Where to put project conventions so Claude follows them automatically.",
+      "estimatedMinutes": 6,
+      "order": 1,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Drop a `CLAUDE.md` at the root of your repo describing: how to run tests, how to lint, the commit message format, the do-not-touch files. Claude reads it on every session."
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "Treat CLAUDE.md like the README for an LLM. Short, declarative, easy to skim. Update it when conventions change — outdated guidance is worse than none."
+        }
+      ]
+    },
+    {
+      "id": "cc-03-hooks",
+      "title": "Hooks: running commands at lifecycle events",
+      "summary": "Block dangerous edits, auto-format, run tests after every change.",
+      "estimatedMinutes": 9,
+      "order": 2,
+      "version": 4,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Hooks are commands the harness runs at lifecycle events: `SessionStart`, `PostToolUse`, `PreToolUse`, `Stop`. Configured in `~/.claude/settings.json`.\n\nClassic uses: auto-run `pytest` after every `Edit`; auto-format with prettier; refuse edits to `prod.env`; print 'You're now in dangerous mode' on session start when on `main`."
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "A critical fix ensures `stop` hooks no longer endlessly loop when encountering repeated blocks, making them more reliable for enforcing post-task checks or cleanup actions without risk of infinite execution."
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "Claude Code now supports `settings.autoMode.hard_deny` in `~/.claude/settings.json`. This allows for unconditional blocking of actions, regardless of user intent or exceptions, providing a stronger guarantee for critical safety rules (e.g., preventing writes to `prod.env`)."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-19",
+          "summary": "Improved reliability for `stop` hooks by fixing an issue where they could endlessly loop on repeated blocks.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.143"
+        },
+        {
+          "date": "2026-05-08",
+          "summary": "Added a new setting `settings.autoMode.hard_deny` for stronger, unconditional blocking rules, and resolved several bugs affecting hook reliability and file write blocking in plan mode.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.136"
+        },
+        {
+          "date": "2026-05-19",
+          "summary": "Improved reliability for `stop` hooks by fixing an issue where they could endlessly loop on repeated blocks.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.143"
+        },
+        {
+          "date": "2026-05-08",
+          "summary": "Added a new setting `settings.autoMode.hard_deny` for stronger, unconditional blocking rules, and resolved several bugs affecting hook reliability and file write blocking in plan mode.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.136"
+        }
+      ]
+    },
+    {
+      "id": "cc-04-slash-commands",
+      "title": "Slash commands: turning prompts into shortcuts",
+      "summary": "Build your own /commands so common tasks are one keystroke.",
+      "estimatedMinutes": 7,
+      "order": 3,
+      "version": 2,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Drop a Markdown file under `~/.claude/commands/` and you've made a slash command. The file's content is the prompt. Use `$ARGUMENTS` to capture what the user typed after the command."
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "The `/simplify` command has been renamed to `/code-review`. You can now specify an optional effort level to control the depth of the review (e.g., `/code-review high`)."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-21",
+          "summary": "Added a note about the /simplify command being renamed to /code-review with support for effort levels.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.146"
+        }
+      ]
+    },
+    {
+      "id": "cc-05-mcp",
+      "title": "MCP: connecting Claude to other systems",
+      "summary": "Model Context Protocol — the plug standard for tools, prompts, and data sources.",
+      "estimatedMinutes": 8,
+      "order": 4,
+      "version": 4,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "**MCP** is an open protocol that lets Claude (and other clients) talk to external tools and data sources via a standard JSON-RPC interface. There are MCP servers for Slack, GitHub, Postgres, your filesystem, your CI — install one and Claude can use those tools without you writing schema."
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "The `MCP_TOOL_TIMEOUT` now correctly applies to remote HTTP and SSE MCP servers, preventing tool calls from prematurely timing out and improving the robustness of integrations with external systems."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-19",
+          "summary": "Enhanced robustness for MCP tool calls; fixed an issue where `MCP_TOOL_TIMEOUT` was not correctly applied to remote HTTP/SSE servers, preventing premature timeouts.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.142"
+        },
+        {
+          "date": "2026-05-08",
+          "summary": "Fixed issues with MCP servers configured in `.mcp.json` disappearing after `/clear`, and resolved a bug where OAuth refresh tokens were lost during concurrent refreshes, improving multi-server authentication reliability.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.136"
+        },
+        {
+          "date": "2026-05-19",
+          "summary": "Enhanced robustness for MCP tool calls; fixed an issue where `MCP_TOOL_TIMEOUT` was not correctly applied to remote HTTP/SSE servers, preventing premature timeouts.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.142"
+        },
+        {
+          "date": "2026-05-08",
+          "summary": "Fixed issues with MCP servers configured in `.mcp.json` disappearing after `/clear`, and resolved a bug where OAuth refresh tokens were lost during concurrent refreshes, improving multi-server authentication reliability.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.136"
+        }
+      ]
+    },
+    {
+      "id": "cc-06-subagents",
+      "title": "Sub-agents inside Claude Code",
+      "summary": "How and when to delegate inside a session — and why parallelism wins.",
+      "estimatedMinutes": 8,
+      "order": 5,
+      "version": 3,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Claude Code can spawn specialized sub-agents (Explore for searching the codebase, Plan for designing changes, general-purpose for catch-all). They run in parallel when independent. The Multi-Agent track explains *why* this design wins."
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "The management of sub-agents (dispatched as background sessions) has been greatly enhanced. New `claude agents` flags allow you to configure their model (`--model`), effort level (`--effort`), and permissions (`--permission-mode`), while `/resume` support and persistent model settings ensure more consistent and observable long-running sub-agent operations."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-19",
+          "summary": "Enhanced control and observability for sub-agents (background sessions) with new configuration flags (`--model`, `--effort`, `--permission-mode`), `/resume` support, and persistent model/effort levels.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.144"
+        },
+        {
+          "date": "2026-05-19",
+          "summary": "Enhanced control and observability for sub-agents (background sessions) with new configuration flags (`--model`, `--effort`, `--permission-mode`), `/resume` support, and persistent model/effort levels.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.144"
+        }
+      ]
+    }
+  ]
+}

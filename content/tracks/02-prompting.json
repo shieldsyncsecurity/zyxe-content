@@ -1,0 +1,144 @@
+{
+  "id": "prompting",
+  "title": "Prompt Engineering",
+  "subtitle": "Patterns that move outputs from 'meh' to 'wow'",
+  "description": "Five chapters on the structural moves that consistently improve Claude's responses — without any tricks or magic words.",
+  "order": 1,
+  "version": 1,
+  "freeTier": true,
+  "lessons": [
+    {
+      "id": "pe-01-structure",
+      "title": "Structure your prompt like a brief",
+      "summary": "Role, task, context, constraints, examples — in that order.",
+      "estimatedMinutes": 7,
+      "order": 0,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "A great prompt looks like a brief you'd give to a contractor: who you are, what you want, what you've tried, what counts as done. The five-block template:\n\n1. **Role** — who Claude is being right now.\n2. **Task** — the verb. Write/extract/decide/draft.\n3. **Context** — the inputs.\n4. **Constraints** — format, length, tone, what *not* to do.\n5. **Examples** — one or two if the task is fuzzy."
+        },
+        {
+          "type": "code",
+          "language": "text",
+          "code": "Role: You are a senior copy editor.\nTask: Rewrite the customer email below to be 30% shorter, warmer, and free of jargon.\nContext: <<<email>>>\nConstraints: Keep all factual claims. Output only the rewritten email."
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "If your prompt is more than ~10 lines, use Markdown headings (`## Task`, `## Constraints`) — Claude follows them religiously."
+        }
+      ]
+    },
+    {
+      "id": "pe-02-examples",
+      "title": "Few-shot examples: the unfair advantage",
+      "summary": "Two examples can replace a paragraph of instructions.",
+      "estimatedMinutes": 6,
+      "order": 1,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Showing beats telling. If your task has any subtlety, including 1-3 input/output examples in the prompt outperforms long instructions almost every time. This is called **few-shot prompting**."
+        },
+        {
+          "type": "tryit",
+          "template": "Task: Convert sentences to formal style.\n\nExample:\nInput: gonna grab lunch\nOutput: I'm going to get lunch.\n\nNow convert: {{sentence}}",
+          "variables": [
+            {
+              "name": "sentence",
+              "choices": [
+                "yo wanna ship today?",
+                "lemme know wdyt"
+              ],
+              "default": "yo wanna ship today?"
+            }
+          ],
+          "sampleOutputs": [
+            {
+              "variableValues": {
+                "sentence": "yo wanna ship today?"
+              },
+              "output": "Would you like to release today?",
+              "commentary": "Notice how Claude transferred the *style* (formal verb forms, full words) without us listing rules."
+            },
+            {
+              "variableValues": {
+                "sentence": "lemme know wdyt"
+              },
+              "output": "Please let me know what you think.",
+              "commentary": "It even handled an abbreviation it had to expand. One example carried more weight than 'be formal' would have."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pe-03-thinking",
+      "title": "Make Claude think out loud",
+      "summary": "Chain-of-thought, scratchpads, and the 'think then answer' pattern.",
+      "estimatedMinutes": 8,
+      "order": 2,
+      "version": 2,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Asking Claude to reason step-by-step before answering measurably improves accuracy on multi-step problems. The simplest form: end your prompt with *'Think step by step in <thinking> tags, then give the final answer.'* You'll see far fewer mistakes."
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "Claude 4.x supports **extended thinking** — a paid mode where the model reasons silently first, returning only the final answer. It's a one-line change to enable and often eliminates the need for manual chain-of-thought prompting."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-05-08",
+          "summary": "Fixed an API error (400) that occurred when extended thinking emitted a redacted thinking block after a tool call.",
+          "sourceUrl": "https://github.com/anthropics/claude-code/releases/tag/v2.1.136"
+        }
+      ]
+    },
+    {
+      "id": "pe-04-output-format",
+      "title": "Forcing reliable output: JSON, XML, and prefilling",
+      "summary": "How to make Claude return *exactly* what your code can parse.",
+      "estimatedMinutes": 7,
+      "order": 3,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Three techniques, in order of strength:\n\n1. **Ask** — \"Respond in this JSON shape: { … }\". Works most of the time.\n2. **Prefill** — start the assistant message with `{` so Claude has no choice but to continue JSON.\n3. **Tools** — define a tool with a strict schema. Claude returns a structured tool call you parse directly. Most reliable."
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "For anything user-visible, validate Claude's JSON before using it. Even with prefilling, edge cases happen. A `try/except json.loads` saves real bugs."
+        }
+      ]
+    },
+    {
+      "id": "pe-05-anti-patterns",
+      "title": "Anti-patterns that quietly hurt you",
+      "summary": "The five things newcomers do that look fine and aren't.",
+      "estimatedMinutes": 6,
+      "order": 4,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "1. **'Do not hallucinate.'** Doesn't help — Claude doesn't know it's hallucinating. Instead, give it a way out: 'If unsure, say you don't know.'\n\n2. **Stuffing every rule into one paragraph.** Use bullets or sections.\n\n3. **Saying 'be creative' for tasks that need precision.** Mutually exclusive instructions confuse it.\n\n4. **No examples for edge cases.** If a case is rare, show it.\n\n5. **Re-running with no eval.** You'll convince yourself things improved when they didn't. Build a tiny eval set early."
+        }
+      ]
+    }
+  ]
+}

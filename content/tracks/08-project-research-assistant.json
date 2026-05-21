@@ -1,0 +1,560 @@
+{
+  "id": "project-research-assistant",
+  "title": "Project: Multi-Agent Research Assistant",
+  "subtitle": "Build it in 6 chapters. By the end you'll have a working CLI.",
+  "description": "A project-based spine that teaches multi-agent design by doing. Each chapter ships one working piece of a research assistant that takes a question, plans subtasks, runs them in parallel with Claude, synthesizes the answer, and handles failure. No skipping ahead — chapter 6 only makes sense after chapter 5.",
+  "order": 7,
+  "version": 1,
+  "freeTier": false,
+  "lessons": [
+    {
+      "id": "p-01-overview",
+      "title": "What you're going to build",
+      "summary": "The full architecture of a multi-agent research assistant — and why each piece is there.",
+      "estimatedMinutes": 8,
+      "order": 0,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": true,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Most multi-agent tutorials hand-wave the design. They show a diagram, then jump to code. This project does the opposite — you'll spend 5 minutes understanding *why* the pieces exist before you write a line.\n\nYou're going to build a CLI that takes a research question like *'How does prompt caching pricing actually work?'* and returns a structured answer with sources. Under the hood, four [agents](glossary:agent) cooperate:\n\n1. A **planner** decomposes the question into 3–5 subtasks.\n2. **Workers** each tackle one subtask in parallel.\n3. A **synthesizer** merges their findings.\n4. A **critic** sanity-checks the final answer.\n\nBy the end of this track that whole loop runs in ~15 seconds on Sonnet and costs roughly ₹2."
+        },
+        {
+          "type": "agentflow",
+          "title": "The topology",
+          "nodes": [
+            {
+              "id": "user",
+              "label": "You",
+              "role": "user",
+              "x": 0.05,
+              "y": 0.5
+            },
+            {
+              "id": "planner",
+              "label": "Planner",
+              "role": "orchestrator",
+              "x": 0.3,
+              "y": 0.5
+            },
+            {
+              "id": "w1",
+              "label": "Worker 1",
+              "role": "worker",
+              "x": 0.55,
+              "y": 0.2
+            },
+            {
+              "id": "w2",
+              "label": "Worker 2",
+              "role": "worker",
+              "x": 0.55,
+              "y": 0.5
+            },
+            {
+              "id": "w3",
+              "label": "Worker 3",
+              "role": "worker",
+              "x": 0.55,
+              "y": 0.8
+            },
+            {
+              "id": "synth",
+              "label": "Synthesizer",
+              "role": "orchestrator",
+              "x": 0.8,
+              "y": 0.5
+            },
+            {
+              "id": "critic",
+              "label": "Critic",
+              "role": "tool",
+              "x": 0.95,
+              "y": 0.5
+            }
+          ],
+          "messages": [
+            {
+              "from": "user",
+              "to": "planner",
+              "label": "question",
+              "atMs": 0
+            },
+            {
+              "from": "planner",
+              "to": "w1",
+              "label": "subtask 1",
+              "atMs": 800
+            },
+            {
+              "from": "planner",
+              "to": "w2",
+              "label": "subtask 2",
+              "atMs": 800
+            },
+            {
+              "from": "planner",
+              "to": "w3",
+              "label": "subtask 3",
+              "atMs": 800
+            },
+            {
+              "from": "w1",
+              "to": "synth",
+              "label": "finding 1",
+              "atMs": 2400
+            },
+            {
+              "from": "w2",
+              "to": "synth",
+              "label": "finding 2",
+              "atMs": 2700
+            },
+            {
+              "from": "w3",
+              "to": "synth",
+              "label": "finding 3",
+              "atMs": 2500
+            },
+            {
+              "from": "synth",
+              "to": "critic",
+              "label": "draft",
+              "atMs": 3800
+            },
+            {
+              "from": "critic",
+              "to": "user",
+              "label": "answer",
+              "atMs": 4500
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "insight",
+          "markdown": "Why four agents instead of one big prompt? **Parallelism + specialization.** A single mega-prompt has to do everything at once. Splitting into roles lets workers run in parallel (cutting wall-clock time) and lets each agent have a focused system prompt (improving quality)."
+        },
+        {
+          "type": "compare",
+          "title": "Single-agent vs the architecture above",
+          "left": {
+            "heading": "One prompt that does it all",
+            "markdown": "Easy to start. Sequential — total time = sum of all parts. One bad section can poison the whole answer. Hard to add eval gates.",
+            "verdict": "OK for prototypes"
+          },
+          "right": {
+            "heading": "Planner + workers + synth + critic",
+            "markdown": "More code. Parallel — total time ≈ slowest worker. Each agent has a tight system prompt. Critic catches obvious mistakes before they ship.",
+            "verdict": "Production-grade"
+          }
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "The pieces you'll build are reusable. The same planner/worker/synth pattern powers code review bots, summarization pipelines, and customer-support triage systems. Learn it here once and you'll see it everywhere."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "Before continuing: can you explain in one sentence why we want workers to run in parallel rather than sequentially?"
+        },
+        {
+          "type": "arrange",
+          "prompt": "Arrange the steps of a single request through the multi-agent research assistant in the order they happen.",
+          "items": [
+            "User submits a question to the system.",
+            "Planner agent decomposes it into 3–5 subtasks.",
+            "Workers each tackle one subtask in parallel.",
+            "Synthesizer merges all worker findings into a draft.",
+            "Critic sanity-checks the draft.",
+            "Final answer returned to user."
+          ],
+          "successMessage": "Perfect. Notice the pattern: fan-out (workers in parallel) is sandwiched between fan-in steps (plan, then synth, then critique). That's the canonical multi-agent shape."
+        },
+        {
+          "type": "quiz",
+          "questions": [
+            {
+              "q": "If the planner produces 3 subtasks and each worker takes ~2s, roughly how long is the whole pipeline (ignoring planner/synth)?",
+              "options": [
+                "6s — they add up",
+                "2s — they run in parallel",
+                "Depends on the model"
+              ],
+              "correctIndex": 1,
+              "explanation": "Parallel fan-out means wall-clock = slowest worker, not sum. That's the whole point of the architecture."
+            },
+            {
+              "q": "What is the critic's job in this design?",
+              "options": [
+                "Plan subtasks",
+                "Run workers",
+                "Sanity-check the synthesizer's output before it ships"
+              ],
+              "correctIndex": 2,
+              "explanation": "The critic is a cheap last gate. It catches obvious mistakes (off-topic, internally contradictory, missing citation) before the user sees them."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-02-planner",
+      "title": "Chapter 1: The planner agent",
+      "summary": "Build the agent that turns a question into a list of subtasks. Strict JSON output, no prose.",
+      "estimatedMinutes": 12,
+      "order": 1,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": false,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "The planner takes a question and emits a structured list of subtasks. *Structured* is the key word — if it gives you prose, the workers can't parse it. We force JSON output.\n\nThe whole agent is a Claude call with a tight [system prompt](glossary:system-prompt). No tools, no streaming. Sonnet handles this well; Haiku is fast enough if you want cheaper."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "planner.py — the planner agent",
+          "code": "from anthropic import Anthropic\nimport json\n\nclient = Anthropic()\n\nPLANNER_SYSTEM = \"\"\"You are a research planner. Given a question, decompose it into 3-5 independent subtasks that, answered together, fully address the question.\n\nRules:\n- Each subtask is one sentence, imperative voice.\n- Subtasks must be answerable independently — no dependencies between them.\n- Output ONLY JSON: {\\\"subtasks\\\": [\\\"...\\\", \\\"...\\\"]}.\n- No prose, no markdown.\"\"\"\n\ndef plan(question: str) -> list[str]:\n    resp = client.messages.create(\n        model=\"claude-sonnet-4-6\",\n        max_tokens=512,\n        system=PLANNER_SYSTEM,\n        messages=[{\"role\": \"user\", \"content\": question}],\n    )\n    raw = resp.content[0].text\n    return json.loads(raw)[\"subtasks\"]",
+          "annotations": [
+            {
+              "line": 6,
+              "note": "One sentence, imperative — the key to parseable plans."
+            },
+            {
+              "line": 9,
+              "note": "JSON-only is enforced by the prompt and validated by the parse below."
+            },
+            {
+              "line": 14,
+              "note": "max_tokens=512 is generous for a 3-5 item list. Don't pay for more."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "markdown": "Strict JSON output is **the** classic agent failure mode. The model sometimes wraps the JSON in markdown fences (```json ... ```). Production code should `re.search(r'\\{.*\\}', raw, re.DOTALL)` before parsing, or use Anthropic's structured output mode when available."
+        },
+        {
+          "type": "tryit",
+          "template": "PLANNER prompt: decompose '{{question}}' into subtasks",
+          "variables": [
+            {
+              "name": "question",
+              "choices": [
+                "How does prompt caching pricing work?",
+                "What changed in Claude 4.7?",
+                "When should I use multi-agent vs single?"
+              ],
+              "default": "How does prompt caching pricing work?"
+            }
+          ],
+          "sampleOutputs": [
+            {
+              "variableValues": {
+                "question": "How does prompt caching pricing work?"
+              },
+              "output": "{\n  \"subtasks\": [\n    \"Find Anthropic's official cache-read vs cache-write pricing in tokens/dollars.\",\n    \"Identify which models support prompt caching as of latest docs.\",\n    \"Find the minimum cacheable prompt length and TTL.\",\n    \"Summarize when caching breaks even compared to non-cached calls.\"\n  ]\n}",
+              "commentary": "Each subtask is one self-contained question. None depend on each other — that's what lets the workers run in parallel."
+            },
+            {
+              "variableValues": {
+                "question": "What changed in Claude 4.7?"
+              },
+              "output": "{\n  \"subtasks\": [\n    \"Find the official Claude 4.7 release notes.\",\n    \"Identify changes to context window or model behavior.\",\n    \"List new API features introduced with 4.7.\",\n    \"Find migration notes for users coming from 4.6.\"\n  ]\n}",
+              "commentary": "Note how the planner anticipates the user's intent: someone asking 'what changed' wants release notes, behavior changes, new features, and migration impact. That's not in the prompt — the model figures it out."
+            },
+            {
+              "variableValues": {
+                "question": "When should I use multi-agent vs single?"
+              },
+              "output": "{\n  \"subtasks\": [\n    \"Identify the typical cost overhead of multi-agent over single-agent for the same task.\",\n    \"Find latency comparisons for parallel multi-agent vs serial single-agent.\",\n    \"List task characteristics that favor multi-agent.\",\n    \"List failure modes unique to multi-agent designs.\"\n  ]\n}",
+              "commentary": "The planner converts a vague comparison question into four concrete sub-questions whose answers, combined, address the original."
+            }
+          ]
+        },
+        {
+          "type": "exercise",
+          "prompt": "What happens if the planner returns 1 subtask? What about 20? Should you cap or floor that count?",
+          "solution": "1 subtask defeats the purpose — the pipeline is overhead with no parallelism win. 20 explodes cost and the synthesizer struggles. In production, validate `2 <= len(subtasks) <= 6`, and on failure re-prompt the planner asking for a count in range. This is cheap insurance against weird responses."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "Can you explain why we don't let the planner output prose around the JSON?"
+        }
+      ]
+    },
+    {
+      "id": "p-03-workers",
+      "title": "Chapter 2: Parallel workers",
+      "summary": "Fan out the subtasks to N workers running concurrently with asyncio.gather.",
+      "estimatedMinutes": 11,
+      "order": 2,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": false,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "A worker takes one subtask and returns a focused finding. Since subtasks don't depend on each other, all workers run in parallel.\n\nThe pattern in Python is `asyncio.gather()` over an async Anthropic client. Total wall-clock time becomes ≈ slowest worker, not the sum."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "workers.py — parallel worker fan-out",
+          "code": "import asyncio\nfrom anthropic import AsyncAnthropic\n\nclient = AsyncAnthropic()\n\nWORKER_SYSTEM = \"\"\"You are a research worker. Answer ONE subtask thoroughly but concisely (2-4 paragraphs).\n\nRules:\n- Cite sources inline like [Anthropic docs, May 2026].\n- Say 'I don't know' if you genuinely don't — never invent a citation.\n- No preamble. Start with the answer.\"\"\"\n\nasync def work(subtask: str) -> str:\n    resp = await client.messages.create(\n        model=\"claude-sonnet-4-6\",\n        max_tokens=1024,\n        system=WORKER_SYSTEM,\n        messages=[{\"role\": \"user\", \"content\": subtask}],\n    )\n    return resp.content[0].text\n\nasync def fan_out(subtasks: list[str]) -> list[str]:\n    return await asyncio.gather(*(work(t) for t in subtasks))",
+          "annotations": [
+            {
+              "line": 6,
+              "note": "Tight role: one subtask, focused answer, mandatory citation discipline."
+            },
+            {
+              "line": 9,
+              "note": "'I don't know' is allowed — this is the single biggest reduction in [hallucination](glossary:hallucination) for research agents."
+            },
+            {
+              "line": 21,
+              "note": "asyncio.gather kicks off all workers at once. Wall-clock = slowest, not sum."
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "title": "Wall-clock with 3 workers in parallel",
+          "totalDurationMs": 3500,
+          "steps": [
+            {
+              "label": "Planner",
+              "description": "Decompose question into 3 subtasks",
+              "startMs": 0,
+              "durationMs": 800,
+              "lane": "main"
+            },
+            {
+              "label": "Worker 1",
+              "description": "Research subtask 1",
+              "startMs": 800,
+              "durationMs": 1600,
+              "lane": "worker"
+            },
+            {
+              "label": "Worker 2",
+              "description": "Research subtask 2",
+              "startMs": 800,
+              "durationMs": 1900,
+              "lane": "worker"
+            },
+            {
+              "label": "Worker 3",
+              "description": "Research subtask 3",
+              "startMs": 800,
+              "durationMs": 1700,
+              "lane": "worker"
+            },
+            {
+              "label": "Synthesizer",
+              "description": "Merge findings",
+              "startMs": 2700,
+              "durationMs": 800,
+              "lane": "main"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "tip",
+          "markdown": "If you accidentally write `[await work(t) for t in subtasks]` instead of `asyncio.gather`, you've serialized your workers. The pipeline still works — it's just slow. This is the single most common multi-agent bug."
+        },
+        {
+          "type": "quiz",
+          "questions": [
+            {
+              "q": "With 4 workers running in parallel and individual latencies of 2.0s, 2.3s, 1.8s, 2.7s, what's the rough wall-clock for the fan-out step?",
+              "options": [
+                "8.8s — sum",
+                "2.7s — slowest worker",
+                "2.2s — average"
+              ],
+              "correctIndex": 1,
+              "explanation": "asyncio.gather waits for all of them, so total = max(durations) = 2.7s. The slow worker is the bottleneck — which is your cue to look at why it's slow."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-04-synthesizer",
+      "title": "Chapter 3: The synthesizer",
+      "summary": "Merge worker findings into one coherent answer. The reduce step of the map-reduce pattern.",
+      "estimatedMinutes": 9,
+      "order": 3,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": false,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "The synthesizer reads all worker findings and writes the final answer. This is where multi-agent earns its keep — the synthesizer can spot contradictions between workers and ask which to trust, which a single mega-prompt can't do.\n\nKey trick: pass workers' outputs as labeled blocks (`### Finding 1`, `### Finding 2`) so the model can reference them when synthesizing."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "synthesizer.py",
+          "code": "SYNTH_SYSTEM = \"\"\"You are a research synthesizer. You will receive several FINDINGS from independent researchers and the ORIGINAL question. Write the final answer.\n\nRules:\n- Address the ORIGINAL question directly. Don't restate the findings.\n- If findings contradict each other, note the contradiction explicitly.\n- Keep citations from the findings — never strip them.\n- 3-6 paragraphs. End with one 'Caveat' line if anything is uncertain.\"\"\"\n\ndef synthesize(question: str, findings: list[str]) -> str:\n    blocks = \"\\n\\n\".join(f\"### Finding {i+1}\\n{f}\" for i, f in enumerate(findings))\n    prompt = f\"ORIGINAL question: {question}\\n\\n{blocks}\"\n    resp = client.messages.create(\n        model=\"claude-sonnet-4-6\",\n        max_tokens=2048,\n        system=SYNTH_SYSTEM,\n        messages=[{\"role\": \"user\", \"content\": prompt}],\n    )\n    return resp.content[0].text",
+          "annotations": [
+            {
+              "line": 4,
+              "note": "Surfacing contradictions is a multi-agent superpower."
+            },
+            {
+              "line": 10,
+              "note": "Numbered headings let the model cite ('Finding 2 says...') in chain-of-thought."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "**The synthesizer is the most important agent to get right.** Bad planner = workers do irrelevant work. Bad workers = synthesizer gets garbage. But a bad synthesizer = the *user* sees garbage. Spend the most prompt-engineering time here."
+        },
+        {
+          "type": "exercise",
+          "prompt": "Two workers contradict each other on a fact. What should the synthesizer do — pick one, average them, or escalate to the user?",
+          "solution": "Escalate honestly. Write something like *'Workers disagree on X. Source A says 1.0, source B says 1.2. Pick one based on whether you trust [reason A] or [reason B].'* This is the opposite of what a single-agent system does (it averages or hallucinates). Multi-agent's honesty here is a selling point."
+        }
+      ]
+    },
+    {
+      "id": "p-05-failures",
+      "title": "Chapter 4: When workers fail",
+      "summary": "Timeouts, retries, partial results. The realities of running this in production.",
+      "estimatedMinutes": 10,
+      "order": 4,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": false,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "In production, workers fail. Rate-limited, timed out, returned malformed JSON, model is overloaded. Your pipeline needs to handle each of these without crashing the whole request.\n\nThree strategies, in order of preference:\n\n1. **Retry with backoff** for transient errors (429, 503). Exponential, max 3 tries.\n2. **Continue with partial results** if a worker fails permanently — the synthesizer is told one finding is missing.\n3. **Fail loudly** only if 50%+ workers failed — partial is better than nothing."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "Resilient fan-out with retry + partial results",
+          "code": "from anthropic import RateLimitError, APIStatusError\nimport asyncio, random\n\nasync def work_with_retry(subtask: str, attempts: int = 3) -> str | None:\n    for i in range(attempts):\n        try:\n            return await work(subtask)\n        except (RateLimitError, APIStatusError) as e:\n            if i == attempts - 1: return None  # give up gracefully\n            await asyncio.sleep((2 ** i) + random.random())  # exp backoff + jitter\n        except Exception:\n            return None  # bug or malformed response — log and skip\n    return None\n\nasync def resilient_fan_out(subtasks: list[str]) -> list[str | None]:\n    return await asyncio.gather(*(work_with_retry(t) for t in subtasks))",
+          "annotations": [
+            {
+              "line": 1,
+              "note": "Catch only retryable errors. Everything else falls through to the generic handler."
+            },
+            {
+              "line": 10,
+              "note": "Jitter (the random.random()) avoids thundering-herd retries from many workers at once."
+            },
+            {
+              "line": 15,
+              "note": "Returning None instead of raising lets the synthesizer continue with partial data."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "markdown": "Don't retry on `400 Bad Request` — the request itself is malformed and the same request will fail forever. Retrying just wastes time and quota. This is why we type-narrow the `except` clause."
+        },
+        {
+          "type": "compare",
+          "title": "Crash vs degrade",
+          "left": {
+            "heading": "Crash on any failure",
+            "markdown": "Simple to code. Brittle in production. One slow worker fails the whole user request.",
+            "verdict": "Avoid"
+          },
+          "right": {
+            "heading": "Continue with partial",
+            "markdown": "Slightly more code. Survives the messy real world. User gets an answer (with a 'one source was unavailable' caveat) instead of an error.",
+            "verdict": "Production"
+          }
+        },
+        {
+          "type": "quiz",
+          "questions": [
+            {
+              "q": "You get a 429 rate-limit error. What's the right move?",
+              "options": [
+                "Crash and surface the error",
+                "Retry immediately",
+                "Retry after exponential backoff with jitter"
+              ],
+              "correctIndex": 2,
+              "explanation": "429 means 'slow down'. Immediate retry just gets another 429. Exponential backoff with jitter (random delay) prevents thundering herd and gives the rate limit time to refresh."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-06-evals-and-ship",
+      "title": "Chapter 5: Evals & ship it",
+      "summary": "Three [evals](glossary:eval) that catch regressions, a tiny CLI, and how to know it's working.",
+      "estimatedMinutes": 11,
+      "order": 5,
+      "version": 1,
+      "lastUpdated": "2026-05-15",
+      "freeTier": false,
+      "sections": [
+        {
+          "type": "concept",
+          "markdown": "Now you have a working pipeline. Don't ship it yet — write three [evals](glossary:eval) first. Without evals, every prompt tweak is a coin flip on whether you've improved or broken things."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "evals.py — a tiny eval harness",
+          "code": "CASES = [\n    {\n        \"question\": \"What is the context window of Claude Opus 4.7?\",\n        \"must_contain\": [\"1M\", \"million\"],\n        \"must_not_contain\": [\"I don't know\"],\n    },\n    {\n        \"question\": \"When was Claude 4.7 released?\",\n        \"must_contain\": [\"2026\"],\n        \"must_not_contain\": [],\n    },\n    {\n        \"question\": \"Made-up question about thingamajig API.\",\n        \"must_contain\": [\"I don't know\", \"not aware\", \"no information\"],\n        \"must_not_contain\": [],\n    },\n]\n\ndef run_evals(pipeline) -> dict:\n    results = []\n    for c in CASES:\n        ans = pipeline(c[\"question\"]).lower()\n        passed = (\n            any(s.lower() in ans for s in c[\"must_contain\"])\n            and not any(s.lower() in ans for s in c[\"must_not_contain\"])\n        )\n        results.append({\"q\": c[\"question\"], \"passed\": passed})\n    return {\"pass_rate\": sum(r[\"passed\"] for r in results) / len(results), \"results\": results}",
+          "annotations": [
+            {
+              "line": 13,
+              "note": "The 'hallucination' eval is the most valuable one. Catches the failure mode that breaks user trust."
+            },
+            {
+              "line": 22,
+              "note": "Simple substring matching is enough for >80% of evals. Bring in LLM-judges only when substring is too fragile."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "markdown": "Run the evals every time you change a prompt. If pass rate drops, *don't ship the change*. This single discipline separates working systems from systems that get worse every month."
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "caption": "cli.py — the user-facing CLI",
+          "code": "import sys\nimport asyncio\nfrom planner import plan\nfrom workers import resilient_fan_out\nfrom synthesizer import synthesize\n\nasync def main(question: str):\n    subtasks = plan(question)\n    print(f\"Planner produced {len(subtasks)} subtasks.\")\n    findings = await resilient_fan_out(subtasks)\n    valid = [f for f in findings if f is not None]\n    if len(valid) < len(findings) / 2:\n        print(\"Too many worker failures; aborting.\")\n        sys.exit(1)\n    print(synthesize(question, valid))\n\nif __name__ == \"__main__\":\n    asyncio.run(main(\" \".join(sys.argv[1:])))",
+          "annotations": [
+            {
+              "line": 12,
+              "note": "The 50% floor — partial is fine, mostly empty is not."
+            }
+          ]
+        },
+        {
+          "type": "exercise",
+          "prompt": "You ship this. A week later, a user reports: 'I asked about X and got hallucinated citations.' Where do you look first?",
+          "solution": "Three places, in order: (1) the worker system prompt — does it explicitly forbid invented citations? (2) the eval suite — does it cover this failure mode? Add a case. (3) the synthesizer — is it preserving citations or paraphrasing them away? The mistake almost everyone makes is just patching the symptom in production code instead of strengthening the prompt + eval."
+        },
+        {
+          "type": "checkpoint",
+          "markdown": "Final gut-check: in one sentence, what's the difference between 'works on the demo' and 'works in production' for this system?"
+        }
+      ]
+    }
+  ]
+}

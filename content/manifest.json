@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-05-16T00:00:00Z",
+  "contentVersion": 22,
+  "tracks": [
+    {
+      "id": "fundamentals",
+      "title": "Claude Fundamentals",
+      "subtitle": "Beginner · 6 chapters · Start here",
+      "order": 0,
+      "file": "01-fundamentals.json",
+      "version": 2,
+      "freeTier": true,
+      "tags": [
+        "beginner",
+        "first-time"
+      ]
+    },
+    {
+      "id": "prompting",
+      "title": "Prompt Engineering",
+      "subtitle": "Beginner · 5 chapters",
+      "order": 1,
+      "file": "02-prompting.json",
+      "version": 2,
+      "freeTier": true,
+      "tags": [
+        "beginner"
+      ]
+    },
+    {
+      "id": "tool-use",
+      "title": "Tool Use",
+      "subtitle": "Intermediate · 5 chapters",
+      "order": 2,
+      "file": "03-tool-use.json",
+      "version": 1,
+      "freeTier": false,
+      "tags": [
+        "intermediate"
+      ]
+    },
+    {
+      "id": "multi-agent",
+      "title": "Multi-Agent Systems",
+      "subtitle": "Advanced · 9 chapters · The deep-dive",
+      "order": 3,
+      "file": "04-multi-agent.json",
+      "version": 1,
+      "freeTier": false,
+      "tags": [
+        "advanced",
+        "multi-agent",
+        "flagship"
+      ]
+    },
+    {
+      "id": "claude-code",
+      "title": "Claude Code",
+      "subtitle": "Intermediate · 6 chapters",
+      "order": 4,
+      "file": "05-claude-code.json",
+      "version": 4,
+      "freeTier": false,
+      "tags": [
+        "intermediate",
+        "tools"
+      ]
+    },
+    {
+      "id": "agent-sdk",
+      "title": "Claude Agent SDK",
+      "subtitle": "Advanced · 6 chapters",
+      "order": 5,
+      "file": "06-agent-sdk.json",
+      "version": 3,
+      "freeTier": false,
+      "tags": [
+        "advanced",
+        "sdk"
+      ]
+    },
+    {
+      "id": "production",
+      "title": "Production",
+      "subtitle": "Advanced · 6 chapters",
+      "order": 6,
+      "file": "07-production.json",
+      "version": 1,
+      "freeTier": false,
+      "tags": [
+        "advanced",
+        "ops"
+      ]
+    },
+    {
+      "id": "project-research-assistant",
+      "title": "Project: Research Assistant",
+      "subtitle": "Build it · 6 chapters · End-to-end",
+      "order": 7,
+      "file": "08-project-research-assistant.json",
+      "version": 1,
+      "freeTier": false,
+      "tags": [
+        "advanced",
+        "project",
+        "multi-agent"
+      ]
+    }
+  ],
+  "lastSync": {
+    "sourcesChecked": [
+      "https://github.com/anthropics/claude-agent-sdk-typescript/releases/tag/v0.3.146",
+      "https://github.com/anthropics/claude-code/releases/tag/v2.1.146"
+    ],
+    "newItemsFound": 5,
+    "patchSummary": "Updated Claude Code to reflect the renaming of /simplify to /code-review and bumped the Agent SDK version for parity."
+  }
+}
